@@ -1,0 +1,116 @@
+name: CI and DCISM deployment
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BUILD_DIR: dist
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+      - run: pnpm build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+      - run: test -s "$BUILD_DIR/index.html"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site-build
+          path: ${{ env.BUILD_DIR }}/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: Deploy to DCISM
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: dcism-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: site-build
+          path: ${{ env.BUILD_DIR }}/
+      - name: Publish the tested artifact
+        shell: bash
+        env:
+          DCISM_HOST: ${{ secrets.DCISM_HOST }}
+          DCISM_PORT: ${{ secrets.DCISM_PORT }}
+          DCISM_USER: ${{ secrets.DCISM_USER }}
+          DCISM_DEPLOY_PATH: ${{ secrets.DCISM_DEPLOY_PATH }}
+          DCISM_SSH_KEY: ${{ secrets.DCISM_SSH_KEY }}
+          DCISM_KNOWN_HOSTS: ${{ secrets.DCISM_KNOWN_HOSTS }}
+        run: |
+          for name in DCISM_HOST DCISM_PORT DCISM_USER DCISM_DEPLOY_PATH DCISM_SSH_KEY DCISM_KNOWN_HOSTS; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          deploy_path="$DCISM_DEPLOY_PATH"
+          while [[ "$deploy_path" == *$'\r' || "$deploy_path" == *$'\n' ]]; do
+            deploy_path=${deploy_path%?}
+          done
+          deploy_path=${deploy_path%/}
+          if [[ "$deploy_path" != /* || "$deploy_path" != *[!/]* || "$deploy_path" == *[[:cntrl:]]* ]]; then
+            echo "::error::DCISM_DEPLOY_PATH must be a single absolute path to the application document root."
+            exit 1
+          fi
+          test -s "$BUILD_DIR/index.html"
+
+          umask 077
+          ssh_dir=$(mktemp -d "$RUNNER_TEMP/dcism-ssh.XXXXXX")
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DCISM_SSH_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$DCISM_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+
+          ssh_args=(
+            -p "$DCISM_PORT"
+            -i "$ssh_dir/key"
+            -o BatchMode=yes
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes
+            -o "UserKnownHostsFile=$ssh_dir/known_hosts"
+            -o GlobalKnownHostsFile=/dev/null
+            -o ConnectTimeout=15
+          )
+          target="$DCISM_USER@$DCISM_HOST"
+          ssh "${ssh_args[@]}" -- "$target" '
+          set -eu
+          IFS= read -r deploy_path
+          if ! command -v rsync >/dev/null; then
+            echo "rsync is required on the DCISM server." >&2
+            exit 1
+          fi
+          if [ ! -d "$deploy_path" ]; then
+            echo "The application document root does not exist in the SSH session." >&2
+            exit 1
+          fi
+          if [ ! -w "$deploy_path" ]; then
+            echo "The deployment account cannot write to the application document root." >&2
+            exit 1
+          fi
+          ' <<< "$deploy_path"
+
+          printf -v ssh_command '%q ' ssh "${ssh_args[@]}"
+          rsync -rtz --secluded-args --delay-updates -e "$ssh_command" -- "$BUILD_DIR/" "$target:$deploy_path/"
