@@ -107,7 +107,8 @@ async function renderRoute() {
 			await getCurrentUser().catch(() => null);
 			if (request !== navigation) return;
 		}
-		route.page();
+		await route.page();
+		if (request !== navigation) return;
 		animatePageContent();
 		return;
 	}
@@ -140,7 +141,8 @@ async function renderRoute() {
 			message.append(back);
 			return;
 		}
-		route.page();
+		await route.page();
+		if (request !== navigation) return;
 		animatePageContent();
 	} catch {
 		if (request !== navigation) return;

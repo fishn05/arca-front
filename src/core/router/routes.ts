@@ -1,25 +1,8 @@
-import { NotFoundPage } from "../../features/errors/not-found-page.ts";
-import { SignInPage } from "../../features/auth/signin-page.ts";
-import { SignUpPage } from "../../features/auth/signup-page.ts";
-import { EmailVerificationPage } from "../../features/auth/email-verification-page.ts";
-import {
-	PasswordRecoveryPage,
-	ResetPasswordPage,
-} from "../../features/auth/password-recovery-page.ts";
 import { HomePage } from "../../features/home/home-page.ts";
-import { ProfilePage } from "../../features/profile/profile-page.ts";
-import { CreatePostPage } from "../../features/create-post/create-post-page.ts";
-import { PostPage } from "../../features/post/post-page.ts";
 import { SearchPage } from "../../features/search/search-page.ts";
-import { VaultPage } from "../../features/vault/vault-page.ts";
-import { AdminPage } from "../../features/admin/pages/dashboard/admin-page.ts";
-import { AdminUsersPage } from "../../features/admin/pages/users/admin-users-page.ts";
-import { AdminPostsPage } from "../../features/admin/pages/posts/admin-posts-page.ts";
-import { AdminPendingPostsPage } from "../../features/admin/pages/pending-posts/admin-pending-posts-page.ts";
-import { AdminCoursesPage } from "../../features/admin/pages/courses/admin-courses-page.ts";
 
 export interface Route {
-	page: () => void;
+	page: () => void | Promise<void>;
 	access?: "public" | "authenticated" | "admin";
 }
 
@@ -29,33 +12,49 @@ export const routes: Record<string, Route> = {
 		access: "public",
 	},
 	"/profile": {
-		page: ProfilePage,
+		page: async () =>
+			(await import("../../features/profile/profile-page.ts")).ProfilePage(),
 	},
 	"/auth/signin": {
-		page: SignInPage,
+		page: async () =>
+			(await import("../../features/auth/signin-page.ts")).SignInPage(),
 		access: "public",
 	},
 	"/auth/signup": {
-		page: SignUpPage,
+		page: async () =>
+			(await import("../../features/auth/signup-page.ts")).SignUpPage(),
 		access: "public",
 	},
 	"/auth/forgot-password": {
-		page: PasswordRecoveryPage,
+		page: async () =>
+			(
+				await import("../../features/auth/password-recovery-page.ts")
+			).PasswordRecoveryPage(),
 		access: "public",
 	},
 	"/auth/verify-email": {
-		page: EmailVerificationPage,
+		page: async () =>
+			(
+				await import("../../features/auth/email-verification-page.ts")
+			).EmailVerificationPage(),
 		access: "public",
 	},
 	"/reset-password": {
-		page: ResetPasswordPage,
+		page: async () =>
+			(
+				await import("../../features/auth/password-recovery-page.ts")
+			).ResetPasswordPage(),
 		access: "public",
 	},
 	"/create-post": {
-		page: CreatePostPage,
+		page: async () =>
+			(
+				await import("../../features/create-post/create-post-page.ts")
+			).CreatePostPage(),
 	},
 	"/post-page": {
-		page: PostPage,
+		page: async () =>
+			(await import("../../features/post/post-page.ts")).PostPage(),
 		access: "public",
 	},
 	"/search": {
@@ -63,33 +62,53 @@ export const routes: Record<string, Route> = {
 		access: "public",
 	},
 	"/saved": {
-		page: VaultPage,
+		page: async () =>
+			(await import("../../features/vault/vault-page.ts")).VaultPage(),
 	},
 	"/vault": {
-		page: VaultPage,
+		page: async () =>
+			(await import("../../features/vault/vault-page.ts")).VaultPage(),
 	},
 	"/admin": {
-		page: AdminPage,
+		page: async () =>
+			(
+				await import("../../features/admin/pages/dashboard/admin-page.ts")
+			).AdminPage(),
 		access: "admin",
 	},
 	"/admin/users": {
-		page: AdminUsersPage,
+		page: async () =>
+			(
+				await import("../../features/admin/pages/users/admin-users-page.ts")
+			).AdminUsersPage(),
 		access: "admin",
 	},
 	"/admin/posts": {
-		page: AdminPostsPage,
+		page: async () =>
+			(
+				await import("../../features/admin/pages/posts/admin-posts-page.ts")
+			).AdminPostsPage(),
 		access: "admin",
 	},
 	"/admin/pending-posts": {
-		page: AdminPendingPostsPage,
+		page: async () =>
+			(
+				await import("../../features/admin/pages/pending-posts/admin-pending-posts-page.ts")
+			).AdminPendingPostsPage(),
 		access: "admin",
 	},
 	"/admin/courses": {
-		page: AdminCoursesPage,
+		page: async () =>
+			(
+				await import("../../features/admin/pages/courses/admin-courses-page.ts")
+			).AdminCoursesPage(),
 		access: "admin",
 	},
 	404: {
 		access: "public",
-		page: NotFoundPage,
+		page: async () =>
+			(
+				await import("../../features/errors/not-found-page.ts")
+			).NotFoundPage(),
 	},
 };
