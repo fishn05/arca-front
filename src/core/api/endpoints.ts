@@ -5,6 +5,8 @@ export const AUTH = {
 	LOGOUT: "/api/v1/auth/logout",
 	PASSWORD_RECOVERY: "/api/v1/auth/password-recovery",
 	PASSWORD_RESET: "/api/v1/auth/password-reset",
+	VERIFY_EMAIL: "/api/v1/auth/verify-email",
+	RESEND_VERIFICATION: "/api/v1/auth/resend-verification",
 } as const;
 
 export const USER = {
