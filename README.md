@@ -64,6 +64,15 @@ Password recovery starts at `/auth/forgot-password`. The reset page expects a li
 in the form `/reset-password#token=<token>`. Missing or malformed tokens show a
 link to request another email. Unknown routes show the 404 page.
 
+The backend handles email verification and redirects to
+`/auth/verify-email?status=success`, `?status=error`, or `?status=expired`.
+The page displays the result through a toast and links to sign in. A missing or
+unknown status shows an error toast. This redirect only displays a result; it
+does not verify an email or create a session in the frontend.
+
+Sign-in, sign-up, password recovery, and password reset also use the shared toast
+component for success and error messages.
+
 ## Deployment
 
 Run `pnpm build` and serve `dist/`. Configure the host to serve `index.html` for
