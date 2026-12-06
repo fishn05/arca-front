@@ -1,3 +1,4 @@
+import { showToast } from "../../shared/components/toast.ts";
 import { ApiError, api, clearAuthSession } from "../../core/api/api.ts";
 import { AUTH } from "../../core/api/endpoints.ts";
 import { initIcons } from "../../shared/icons.ts";
@@ -29,8 +30,12 @@ export function ResetPasswordPage() {
 		renderPage(
 			"link unavailable",
 			`
-			<p class="text-sm text-fg3">This reset link is incomplete. <a href="/auth/forgot-password" class="text-fg1 underline underline-offset-2 hover:text-fg2">Request a new link</a>.</p>
+			<a href="/auth/forgot-password" class="grid h-12 w-full place-items-center rounded-xs bg-fg1 px-4 text-sm font-medium text-bg1 transition-colors hover:bg-fg2">Request a new link</a>
 		`,
+		);
+		showToast(
+			"This reset link is missing or incomplete. Request a new link.",
+			"error",
 		);
 		return;
 	}
@@ -71,8 +76,6 @@ export function ResetPasswordPage() {
 	for (const input of [passwordInput, confirmationInput]) {
 		input.addEventListener("input", () => {
 			input.removeAttribute("aria-invalid");
-			form.querySelector<HTMLElement>("[data-feedback]")!.textContent =
-				"";
 		});
 	}
 	bindForm(form, async (data) => {
@@ -100,17 +103,8 @@ export function ResetPasswordPage() {
 		await api.post(AUTH.PASSWORD_RESET, { token, new_password: password });
 		clearAuthSession();
 		if (form.isConnected) {
-			history.replaceState(history.state, "", location.pathname);
-			const success = renderPage(
-				"password reset",
-				`<div class="grid size-12 place-items-center rounded-full border border-border bg-bg2 text-fg1" aria-hidden="true"><i data-lucide="check" class="size-6"></i></div>
-				<p class="text-sm leading-relaxed text-fg3">Your password has been updated. You can now sign in with your new password.</p>
-				<a href="/auth/signin" class="grid h-12 w-full place-items-center rounded-xs bg-fg1 px-4 text-sm font-medium text-bg1 transition-colors hover:bg-fg2">Sign in</a>`,
-			);
-			initIcons(success);
-			const heading = success.parentElement?.querySelector("h1");
-			heading?.setAttribute("tabindex", "-1");
-			heading?.focus();
+			window.history.replaceState({}, "", "/auth/signin");
+			window.dispatchEvent(new PopStateEvent("popstate"));
 		}
 		return "Your password was reset. Sign in with your new password.";
 	});
@@ -126,7 +120,7 @@ function passwordField(
 		<div class="flex flex-col gap-1.5">
 			<label class="text-sm text-fg1" for="${id}">${label}</label>
 			<div class="relative">
-				<input class="auth-input w-full pr-12" id="${id}" name="${name}" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="${placeholder}" aria-describedby="${name === "password" ? "password-rules " : ""}password-feedback" required />
+				<input class="auth-input w-full pr-12" id="${id}" name="${name}" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="${placeholder}" ${name === "password" ? 'aria-describedby="password-rules"' : ""} required />
 				<button type="button" data-password-toggle aria-controls="${id}" aria-label="Show ${name === "confirmation" ? "confirmed password" : "new password"}" aria-pressed="false" class="absolute right-1.5 top-1/2 -translate-y-1/2 grid size-9 place-items-center rounded-xs text-fg2 hover:text-fg1 transition-colors">
 					<i data-lucide="eye-closed" class="size-5" aria-hidden="true"></i>
 				</button>
@@ -148,12 +142,6 @@ function renderPage(heading: string, fields: string, submitLabel?: string) {
 				</h1>
 				<form class="flex flex-col gap-6">
 					${fields}
-					<p
-						data-feedback
-						id="password-feedback"
-						role="status"
-						class="text-sm text-fg3 empty:hidden"
-					></p>
 					${submitLabel
 						? `<button type="submit" class="mt-2 h-12 w-full rounded-xs bg-fg1 px-4 text-sm font-medium text-bg1 hover:bg-fg2 transition-colors disabled:opacity-60">${submitLabel}</button>`
 						: ""}
@@ -182,7 +170,6 @@ function bindForm(
 	form: HTMLFormElement,
 	submit: (data: FormData) => Promise<string>,
 ) {
-	const feedback = form.querySelector<HTMLElement>("[data-feedback]")!;
 	const button = form.querySelector<HTMLButtonElement>(
 		'button[type="submit"]',
 	)!;
@@ -193,20 +180,18 @@ function bindForm(
 		button.disabled = true;
 		button.textContent = "Please wait…";
 		form.setAttribute("aria-busy", "true");
-		feedback.textContent = "";
-		feedback.classList.remove("text-red-400");
 		try {
 			const message = await submit(new FormData(form));
+			showToast(message);
 			if (!form.isConnected) return;
-			feedback.textContent = message;
 			button.textContent = "Done";
 			for (const input of form.querySelectorAll("input")) {
 				input.value = "";
 				input.disabled = true;
 			}
 		} catch (error) {
-			feedback.classList.add("text-red-400");
-			feedback.textContent = getMessage(error);
+			if (!form.isConnected) return;
+			showToast(getMessage(error), "error");
 			button.disabled = false;
 			button.textContent = submitLabel;
 			if (
