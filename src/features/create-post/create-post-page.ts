@@ -2,6 +2,7 @@ import { api } from "../../core/api/api.ts";
 import { FILE, POST, SUBJECT } from "../../core/api/endpoints.ts";
 import { getSessionUser, isAdmin } from "../../core/auth/session.ts";
 import { initIcons } from "../../shared/icons.ts";
+import { compressImagesForUpload } from "../../shared/utils/compressImage.ts";
 import { header } from "../../shared/components/header.ts";
 import { extractYoutubeId } from "../../shared/components/link.ts";
 import { pageWatermark } from "../../shared/components/pageWatermark.ts";
@@ -1190,8 +1191,9 @@ function bindAttachments() {
 
 async function uploadAttachments(postRowId: number): Promise<void> {
 	if (attachments.length === 0) return;
+	const prepared = await compressImagesForUpload(attachments);
 	const formData = new FormData();
-	for (const file of attachments) formData.append("file", file, file.name);
+	for (const file of prepared) formData.append("file", file, file.name);
 	await api.post(
 		FILE.UPLOAD + `?post_id=${encodeURIComponent(String(postRowId))}`,
 		formData,
