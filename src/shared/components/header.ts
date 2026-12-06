@@ -1,5 +1,6 @@
 import { getSessionUser, isAdmin } from "../../core/auth/session.ts";
 import { ensureCommandPalette } from "./commandPalette.ts";
+import { notificationsMenu } from "./notificationsMenu.ts";
 import { profileMenu } from "./profileMenu.ts";
 
 export function header() {
@@ -85,6 +86,7 @@ export function header() {
 				>
 			</form>
 			<div class="flex items-center gap-1 text-fg3 sm:gap-2">
+				${notificationsMenu()}
 				${admin
 					? `<a
 					href="/admin"

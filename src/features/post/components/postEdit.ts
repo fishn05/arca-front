@@ -4,6 +4,7 @@ import { normalizePost } from "../../../core/api/normalizers.ts";
 import { formatFileSize } from "../../../shared/components/postMedia.ts";
 import { showToast } from "../../../shared/components/toast.ts";
 import { initIcons } from "../../../shared/icons.ts";
+import { compressImagesForUpload } from "../../../shared/utils/compressImage.ts";
 import { htmlToText } from "../../../shared/utils/htmlToText.ts";
 import {
 	getEditorHtmlContent,
@@ -561,9 +562,10 @@ export function createPostEdit(
 				onRevision();
 			}
 			if (newFiles.length) {
+				const prepared = await compressImagesForUpload(newFiles);
 				await api.post(
 					FILE.UPLOAD,
-					revisionUpload(revisionRow, newFiles),
+					revisionUpload(revisionRow, prepared),
 				);
 				if (!dialog.isConnected) return;
 				statusEl.textContent += " Attachments uploaded.";

@@ -56,6 +56,7 @@ import {
 	SquareCode,
 	Menu,
 	Info,
+	Bell,
 } from "lucide";
 
 export function initIcons(
@@ -120,6 +121,7 @@ export function initIcons(
 			SquareCode,
 			Menu,
 			Info,
+			Bell,
 		},
 	});
 }
