@@ -1,3 +1,4 @@
+import { showToast } from "../../shared/components/toast.ts";
 import { api, storeAuthTokens } from "../../core/api/api.ts";
 import { AUTH } from "../../core/api/endpoints.ts";
 import { safeReturnPath } from "../../core/router/access.ts";
@@ -31,7 +32,6 @@ export function SignInPage() {
                         </div>
                         <a href="/auth/forgot-password" class="self-end pt-0.5 text-xs text-fg3 hover:text-fg1 transition-colors">Forgot password?</a>
                     </div>
-                    <p id="auth-message" class="text-sm text-bad empty:hidden" role="alert" aria-live="polite"></p>
                     <div class="flex flex-col gap-4 pt-2">
                         <button type="submit" class="h-12 w-full rounded-xs bg-fg1 px-4 text-sm font-medium text-bg1 transition-all hover:bg-fg2 hover:shadow-[0_0_24px_-6px_rgba(255,255,255,0.45)] disabled:opacity-60">Sign in</button>
                         <p class="w-full text-center text-xs text-fg3">Don't have an account? <a href="/auth/signup" class="text-fg1 underline underline-offset-2 hover:text-fg2 transition-colors">Sign up</a></p>
@@ -48,8 +48,6 @@ export function SignInPage() {
 	const emailInput = document.querySelector<HTMLInputElement>("#email")!;
 	const passwordInput =
 		document.querySelector<HTMLInputElement>("#password")!;
-	const message =
-		document.querySelector<HTMLParagraphElement>("#auth-message")!;
 	const submitButton = form.querySelector<HTMLButtonElement>(
 		'button[type="submit"]',
 	)!;
@@ -60,7 +58,7 @@ export function SignInPage() {
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
 		if (submitButton.disabled) return;
-		message.textContent = "";
+
 		submitButton.disabled = true;
 
 		const credentials: LoginRequest = {
@@ -71,10 +69,17 @@ export function SignInPage() {
 		try {
 			const auth = await api.post<AuthResponse>(AUTH.LOGIN, credentials);
 			storeAuthTokens(auth);
+			if (!form.isConnected) return;
 			navigate(next);
+			showToast("Signed in.");
 		} catch (error) {
-			message.textContent =
-				error instanceof Error ? error.message : "Unable to sign in";
+			if (form.isConnected)
+				showToast(
+					error instanceof Error
+						? error.message
+						: "Unable to sign in",
+					"error",
+				);
 		} finally {
 			submitButton.disabled = false;
 		}

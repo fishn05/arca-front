@@ -1,6 +1,7 @@
 import { NotFoundPage } from "../../features/errors/not-found-page.ts";
 import { SignInPage } from "../../features/auth/signin-page.ts";
 import { SignUpPage } from "../../features/auth/signup-page.ts";
+import { EmailVerificationPage } from "../../features/auth/email-verification-page.ts";
 import {
 	PasswordRecoveryPage,
 	ResetPasswordPage,
@@ -40,6 +41,10 @@ export const routes: Record<string, Route> = {
 	},
 	"/auth/forgot-password": {
 		page: PasswordRecoveryPage,
+		access: "public",
+	},
+	"/auth/verify-email": {
+		page: EmailVerificationPage,
 		access: "public",
 	},
 	"/reset-password": {

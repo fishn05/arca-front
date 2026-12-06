@@ -74,7 +74,6 @@ export function SignUpPage() {
                             </div>
                         </div>
                     </div>
-                    <p id="auth-message" class="text-sm text-bad empty:hidden" role="alert" aria-live="polite"></p>
                     <div class="flex flex-col gap-4 pt-2">
                         <button type="submit" class="h-12 w-full rounded-xs bg-fg1 px-4 text-sm font-medium text-bg1 transition-all hover:bg-fg2 hover:shadow-[0_0_24px_-6px_rgba(255,255,255,0.45)] disabled:opacity-60">Sign up</button>
                         <p class="w-full text-center text-xs text-fg3">Already have an account? <a href="/auth/signin" class="text-fg1 underline underline-offset-2 hover:text-fg2 transition-colors">Sign in</a></p>
@@ -143,7 +142,13 @@ export function SignUpPage() {
 			Number(hasLower) +
 			Number(hasDigit);
 		const width =
-			passed <= 1 ? "25%" : passed === 2 ? "50%" : passed === 3 ? "75%" : "100%";
+			passed <= 1
+				? "25%"
+				: passed === 2
+					? "50%"
+					: passed === 3
+						? "75%"
+						: "100%";
 		const tone =
 			passed <= 1
 				? "bg-bad"
@@ -157,8 +162,6 @@ export function SignUpPage() {
 	};
 	passwordInput.addEventListener("input", updatePasswordStrength);
 	updatePasswordStrength();
-	const message =
-		document.querySelector<HTMLParagraphElement>("#auth-message")!;
 	const submitButton = form.querySelector<HTMLButtonElement>(
 		'button[type="submit"]',
 	)!;
@@ -212,12 +215,14 @@ export function SignUpPage() {
 
 	form.addEventListener("submit", async (event) => {
 		event.preventDefault();
-		message.textContent = "";
+		if (submitButton.disabled) return;
 
 		const email = emailInput.value.trim();
 		if (!/^[^\s@]+@usc\.edu\.ph$/i.test(email)) {
-			message.textContent =
-				"Please use your USC email address (ending in @usc.edu.ph).";
+			showToast(
+				"Please use your USC email address (ending in @usc.edu.ph).",
+				"error",
+			);
 			emailInput.focus();
 			return;
 		}
@@ -230,8 +235,10 @@ export function SignUpPage() {
 			!/\d/.test(password) ||
 			new TextEncoder().encode(password).length > 72
 		) {
-			message.textContent =
-				"Password must be 8–72 characters with uppercase, lowercase, and a number.";
+			showToast(
+				"Use at least 8 characters with uppercase, lowercase, and a number. Keep it within 72 bytes.",
+				"error",
+			);
 			passwordInput.focus();
 			return;
 		}
@@ -246,12 +253,24 @@ export function SignUpPage() {
 		};
 
 		try {
-			await api.post<RegisterResponse>(AUTH.REGISTER, registration);
+			const result = await api.post<RegisterResponse>(
+				AUTH.REGISTER,
+				registration,
+			);
+			if (!form.isConnected) return;
 			navigate("/auth/signin");
-			showToast("Account created. You can now sign in.");
+			showToast(
+				result.message ||
+					"Account created. Check your email for confirmation instructions.",
+			);
 		} catch (error) {
-			message.textContent =
-				error instanceof Error ? error.message : "Unable to sign up";
+			if (form.isConnected)
+				showToast(
+					error instanceof Error
+						? error.message
+						: "Unable to sign up",
+					"error",
+				);
 		} finally {
 			submitButton.disabled = false;
 		}
